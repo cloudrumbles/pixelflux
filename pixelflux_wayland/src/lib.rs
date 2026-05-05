@@ -899,34 +899,13 @@ fn run_wayland_thread(command_rx: smithay::reexports::calloop::channel::Channel<
                 }
                 CalloopEvent::Msg(ThreadCommand::PointerRelativeMotion { dx, dy }) => {
                     let utime = wayland_utime();
-                    let time = wayland_time();
-                    let serial = next_serial();
 
                     if let Some(pointer) = state.seat.get_pointer() {
                         let current_pos = pointer.current_location();
-                        
-                        let scale = state.settings.scale;
-                        let max_w = (state.settings.width as f64 / scale).floor() - 1.0;
-                        let max_h = (state.settings.height as f64 / scale).floor() - 1.0;
 
-                        let new_x = (current_pos.x + dx).max(0.0).min(max_w);
-                        let new_y = (current_pos.y + dy).max(0.0).min(max_h);
-                        
-                        let new_pos = Point::<f64, smithay::utils::Logical>::from((new_x, new_y));
-
-                        let under = state.space.element_under(new_pos).map(|(window, loc)| {
+                        let under = state.space.element_under(current_pos).map(|(window, loc)| {
                             (FocusTarget::Window(window.clone()), loc.to_f64())
                         });
-
-                        pointer.motion(
-                            state, 
-                            under.clone(), 
-                            &MotionEvent { 
-                                location: new_pos, 
-                                serial, 
-                                time 
-                            }
-                        );
 
                         let event = RelativeMotionEvent {
                             utime,
